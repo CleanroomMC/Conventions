@@ -73,8 +73,8 @@ class ConventionsPluginFunctionalTest {
         return """
                tasks.register('printBenchmarking') {
                    def sourceSet = sourceSets.findByName('benchmark')
-                   def benchmarkTask = tasks.findByName('benchmark')
-                   def present = sourceSet != null && benchmarkTask != null ? 'present' : 'absent'
+                   def tasksPresent = ['benchmark', 'jcstress'].every { tasks.findByName(it) != null }
+                   def present = sourceSet != null && tasksPresent ? 'present' : 'absent'
                    doLast { println "benchmarking=$present" }
                }
                """;
@@ -773,6 +773,86 @@ class ConventionsPluginFunctionalTest {
         assertThat(output).doesNotContain(":compileTestJava");
         assertThat(output).doesNotContain(":test");
         assertThat(output).contains("Configuration cache entry stored.");
+    }
+
+    @Test
+    void jcstressVersionCanBeConfiguredThroughTheExtension() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.benchmarking'",
+                "conventions { jcstressVersion = '0.15' }\n\n" + printBenchmarkDependencies());
+        String output = run("printBenchmarkDependencies").getOutput();
+        assertThat(output).contains("org.openjdk.jcstress:jcstress-core:0.15");
+    }
+
+    @Test
+    void jmhAndJcstressShareTheBenchmarkSourceSet() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.benchmarking'",
+                """
+                tasks.named('benchmark') {
+                    args '-wi', '0', '-i', '1', '-f', '1', '-r', '10ms'
+                }
+                tasks.named('jcstress') {
+                    args '-m', 'sanity', '-f', '1'
+                }
+                """);
+        javaFile("src/main/java/example/Subject.java",
+                """
+                package example;
+
+                public final class Subject {
+
+                    public static int value() {
+                        return 42;
+                    }
+
+                }
+                """);
+        javaFile("src/benchmark/java/example/StressSmoke.java",
+                """
+                package example;
+
+                import org.openjdk.jcstress.annotations.Actor;
+                import org.openjdk.jcstress.annotations.Expect;
+                import org.openjdk.jcstress.annotations.JCStressTest;
+                import org.openjdk.jcstress.annotations.Outcome;
+                import org.openjdk.jcstress.annotations.State;
+                import org.openjdk.jcstress.infra.results.I_Result;
+
+                @JCStressTest
+                @Outcome(id = "42", expect = Expect.ACCEPTABLE)
+                @State
+                public class StressSmoke {
+
+                    @Actor
+                    public void actor(I_Result result) {
+                        result.r1 = Subject.value();
+                    }
+
+                }
+                """);
+        javaFile("src/benchmark/java/example/BenchmarkSmoke.java",
+                """
+                package example;
+
+                import org.openjdk.jmh.annotations.Benchmark;
+
+                public class BenchmarkSmoke {
+
+                    @Benchmark
+                    public int measure() {
+                        return Subject.value();
+                    }
+
+                }
+                """);
+
+        String output = run("--configuration-cache", "benchmark", "jcstress").getOutput();
+
+        assertThat(output).contains("example.BenchmarkSmoke.measure");
+        assertThat(output).doesNotContain("example.StressSmoke.actor");
+        assertThat(output).contains("1 matching test results");
+        assertThat(output).doesNotContain("NullPointerException");
+        assertThat(output).contains("Configuration cache entry stored.");
+        assertThat(projectDir.resolve("build/jcstress/results/index.html")).exists();
     }
 
     @Test

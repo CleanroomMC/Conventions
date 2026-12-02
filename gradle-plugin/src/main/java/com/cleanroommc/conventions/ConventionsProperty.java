@@ -25,6 +25,7 @@ enum ConventionsProperty {
     ASSERTJ_VERSION("conventions.assertjVersion"),
     JMH_VERSION("conventions.jmhVersion"),
     BENCHMARKING("conventions.benchmarking"),
+    JCSTRESS_VERSION("conventions.jcstressVersion"),
     JSPECIFY_VERSION("conventions.jspecifyVersion"),
     JETBRAINS_ANNOTATIONS_VERSION("conventions.jetbrainsAnnotationsVersion"),
     ANONE_VERSION("conventions.anoneVersion"),

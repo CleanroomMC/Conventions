@@ -58,6 +58,10 @@ public abstract class ConventionsExtension {
                                 .orElse(ConventionsDefaults.ASSERTJ_VERSION));
         extension.getJmhVersion()
                 .convention(ConventionsProperty.JMH_VERSION.provider(project).orElse(ConventionsDefaults.JMH_VERSION));
+        extension.getJcstressVersion()
+                .convention(ConventionsProperty.JCSTRESS_VERSION
+                                .provider(project)
+                                .orElse(ConventionsDefaults.JCSTRESS_VERSION));
         extension.getJspecifyVersion()
                 .convention(ConventionsProperty.JSPECIFY_VERSION
                                 .provider(project)
@@ -82,6 +86,8 @@ public abstract class ConventionsExtension {
     public abstract Property<String> getAssertjVersion();
 
     public abstract Property<String> getJmhVersion();
+
+    public abstract Property<String> getJcstressVersion();
 
     public abstract Property<String> getJspecifyVersion();
 

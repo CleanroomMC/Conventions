@@ -27,7 +27,7 @@ Published plugin IDs:
 | `com.cleanroommc.conventions.style`        | Code formatting & Checkstyle conventions                       |
 | `com.cleanroommc.conventions.annotations`  | JSpecify, JetBrains Annotations & AnoNe conventions            |
 | `com.cleanroommc.conventions.testing`      | JUnit, AssertJ & Mockito conventions                           |
-| `com.cleanroommc.conventions.benchmarking` | JMH benchmarking suite in an isolated `benchmark` source set   |
+| `com.cleanroommc.conventions.benchmarking` | JMH and JCStress suites in an isolated `benchmark` source set  |
 | `com.cleanroommc.conventions.publishing`   | Maven & Gradle Plugin Portal publishing conventions            |
 | `com.cleanroommc.conventions.mod`          | CurseForge & Modrinth publishing conventions                   |
 
@@ -85,13 +85,14 @@ conventions {
     mockitoVersion = '5.23.0'
     assertjVersion = '3.27.7'
     jmhVersion = '1.37'
+    jcstressVersion = '0.16'
     jspecifyVersion = '1.0.1'
     jetbrainsAnnotationsVersion = '26.1.0'
     anoneVersion = '1.0.0'
 }
 ```
 
-The existing `conventions.repoUrl`, `conventions.junitVersion`, `conventions.mockitoVersion`, `conventions.assertjVersion`, `conventions.jmhVersion`, `conventions.jspecifyVersion`, `conventions.jetbrainsAnnotationsVersion` and `conventions.anoneVersion` Gradle properties remain supported as defaults for compatibility and CI overrides. An extension value takes precedence.
+The existing `conventions.repoUrl`, `conventions.junitVersion`, `conventions.mockitoVersion`, `conventions.assertjVersion`, `conventions.jmhVersion`, `conventions.jcstressVersion`, `conventions.jspecifyVersion`, `conventions.jetbrainsAnnotationsVersion` and `conventions.anoneVersion` Gradle properties remain supported as defaults for compatibility and CI overrides. An extension value takes precedence.
 
 > [!IMPORTANT]
 > Cleanroom Versioning 3 is applied by the base conventions and computes `project.version` from Git tags, so a
@@ -234,9 +235,9 @@ Disabled by default. Enable it through the aggregate plugin in `gradle.propertie
 conventions.benchmarking = true
 ```
 
-You can also apply `com.cleanroommc.conventions.benchmarking` directly. It creates an isolated `benchmark` source set rooted at `src/benchmark/java` and `src/benchmark/resources`, with OpenJDK JMH on its implementation and annotation processor classpaths. Its compile and runtime classpaths include `main` output and dependencies. It does not inherit from `test` or run as part of `test`, `check` or `build`.
+You can also apply `com.cleanroommc.conventions.benchmarking` directly. It creates an isolated `benchmark` source set rooted at `src/benchmark/java` and `src/benchmark/resources`, with OpenJDK JMH and JCStress on its implementation and annotation processor classpaths. Its compile and runtime classpaths include `main` output and dependencies. It does not inherit from `test` or run as part of `test`, `check` or `build`.
 
-Put JMH benchmarks under `src/benchmark/java` and add any benchmark-only libraries to `benchmarkImplementation`:
+Put JMH benchmarks and JCStress tests under `src/benchmark/java` and add any benchmark-only libraries to `benchmarkImplementation`:
 
 ```groovy filename="build.gradle"
 dependencies {
@@ -254,6 +255,18 @@ Pass standard JMH arguments through the `JavaExec` task. For example:
 
 ```shell
 ./gradlew benchmark --args='MyBenchmark -wi 3 -i 5 -f 2'
+```
+
+Run all JCStress tests:
+
+```shell
+./gradlew jcstress
+```
+
+The task runs in `build/jcstress`, where JCStress writes its `results` report. Pass standard JCStress arguments through the `JavaExec` task. For example:
+
+```shell
+./gradlew jcstress --args='-t MyStress -m quick'
 ```
 
 ### Publishing Conventions

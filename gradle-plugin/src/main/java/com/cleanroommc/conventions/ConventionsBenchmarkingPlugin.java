@@ -17,11 +17,14 @@ import org.gradle.api.artifacts.dsl.DependencyHandler;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.plugins.JavaPlugin;
 import org.gradle.api.plugins.JavaPluginExtension;
+import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.JavaExec;
 import org.gradle.api.tasks.SourceSet;
 import org.gradle.api.tasks.SourceSetContainer;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.jvm.toolchain.JavaToolchainService;
+
+import java.io.File;
 
 /**
  * Benchmarking Conventions plugin.
@@ -54,6 +57,10 @@ public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
                     conventions.getJmhVersion().map(version -> "org.openjdk.jmh:jmh-core:" + version));
             dependencies.addProvider(sourceSet.getAnnotationProcessorConfigurationName(),
                     conventions.getJmhVersion().map(version -> "org.openjdk.jmh:jmh-generator-annprocess:" + version));
+            Provider<String> jcstressCore = conventions.getJcstressVersion()
+                    .map(version -> "org.openjdk.jcstress:jcstress-core:" + version);
+            dependencies.addProvider(sourceSet.getImplementationConfigurationName(), jcstressCore);
+            dependencies.addProvider(sourceSet.getAnnotationProcessorConfigurationName(), jcstressCore);
         });
 
         JavaToolchainService toolchains = project.getExtensions().getByType(JavaToolchainService.class);
@@ -64,6 +71,15 @@ public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
             task.getMainClass().set("org.openjdk.jmh.Main");
             task.setClasspath(project.files(benchmark.map(SourceSet::getRuntimeClasspath)));
             task.getJavaLauncher().set(toolchains.launcherFor(java.getToolchain()));
+        });
+        tasks.register("jcstress", JavaExec.class, task -> {
+            task.setGroup("benchmark");
+            task.setDescription("Runs the JCStress concurrency tests.");
+            task.getMainClass().set("org.openjdk.jcstress.Main");
+            task.setClasspath(project.files(benchmark.map(SourceSet::getRuntimeClasspath)).filter(File::exists));
+            task.getJavaLauncher().set(toolchains.launcherFor(java.getToolchain()));
+            task.setWorkingDir(project.getLayout().getBuildDirectory().dir("jcstress"));
+            task.doFirst(self -> ((JavaExec) self).getWorkingDir().mkdirs());
         });
     }
 
