@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 - 2026-12-02
+
+### Feature
+
+- Include jcstress for concurrency correctness testing *[commit by [@Rongmario](https://github.com/Rongmario) in [3b0068a](https://github.com/CleanroomMC/Conventions/commit/3b0068a5f2600bd0797b875bd363b60f4cad2367)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Conventions/compare/1.7.0...1.8.0
+
 ## 1.7.0 - 2026-11-18
 
 ### Feature
