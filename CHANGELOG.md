@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.9.0 - 2026-12-18
+
+### Feature
+
+- **license**: Advance the copyright year in applyLicenseHeader *[commit by [@Rongmario](https://github.com/Rongmario) in [94ed6a2](https://github.com/CleanroomMC/Conventions/commit/94ed6a284e4d488bf3488bb388751f68212b1a49)]*
+- Update formatj to 2.2.0 *[commit by [@Rongmario](https://github.com/Rongmario) in [f83c510](https://github.com/CleanroomMC/Conventions/commit/f83c510e3683eddf5d56191ad014732e9241336a)]*
+
+### Bug Fix
+
+- **plugin**: Fail clearly on name collisions and ambiguous inputs *[commit by [@Rongmario](https://github.com/Rongmario) in [40ea4f3](https://github.com/CleanroomMC/Conventions/commit/40ea4f3e2428e159552add18a4f028189e6289b6)]*
+- **extract**: Let an explicit beginFrom win over the year read from HEADER *[commit by [@Rongmario](https://github.com/Rongmario) in [ef70e03](https://github.com/CleanroomMC/Conventions/commit/ef70e03b6547ef416bcf8b6a92fcf017e57b299c)]*
+- **settings**: Resolve centrally when settings declare repositories *[commit by [@Rongmario](https://github.com/Rongmario) in [a2544c1](https://github.com/CleanroomMC/Conventions/commit/a2544c15468e4597bb0c8eaf79c42e7daf84c0c5)]*
+- **publishing**: Strip credentials and SSH ports from the repository URL *[commit by [@Rongmario](https://github.com/Rongmario) in [1aa41aa](https://github.com/CleanroomMC/Conventions/commit/1aa41aa67972586e49166de3cc73f72e0eff4715)]*
+- **settings**: Honour centralized repository modes *[commit by [@Rongmario](https://github.com/Rongmario) in [0d7e291](https://github.com/CleanroomMC/Conventions/commit/0d7e291be72699ec0a16a122a4cba2878c4dc563)]*
+- **properties**: Reject malformed values and treat blank ones as unset *[commit by [@Rongmario](https://github.com/Rongmario) in [1058873](https://github.com/CleanroomMC/Conventions/commit/10588738ffcfadc3f488a72239b9a3ace71c7d78)]*
+- **header**: Match the file's line endings and drop a leading BOM *[commit by [@Rongmario](https://github.com/Rongmario) in [94d62b6](https://github.com/CleanroomMC/Conventions/commit/94d62b6c623d29a695eb3fc9e6e98ca3f6ac918e)]*
+- **license**: Tolerate a stale copyright year and stop at the worktree root *[commit by [@Rongmario](https://github.com/Rongmario) in [19ddb3b](https://github.com/CleanroomMC/Conventions/commit/19ddb3bc7740727f25902dab7e8015dde91e5aae)]*
+- **extract**: Fail when projects disagree on a shared convention file *[commit by [@Rongmario](https://github.com/Rongmario) in [4fdd78b](https://github.com/CleanroomMC/Conventions/commit/4fdd78ba89b8e52280cd596150fc0db2c684d870)]*
+
+### Documentation
+
+- Describe extraction conflicts and the license lookup bounds *[commit by [@Rongmario](https://github.com/Rongmario) in [e9d1ab4](https://github.com/CleanroomMC/Conventions/commit/e9d1ab440ae454fe7e68a80b7507433f8b81e32d)]*
+
+### Testing
+
+- **extract**: Make conflicting-projects test deterministic *[commit by [@Rongmario](https://github.com/Rongmario) in [a7ac160](https://github.com/CleanroomMC/Conventions/commit/a7ac1602f0ce300b472c0341e1340e3766f06f48)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Conventions/compare/1.8.0...1.9.0
+
 ## 1.8.0 - 2026-12-02
 
 ### Feature
