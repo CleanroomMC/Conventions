@@ -1216,7 +1216,8 @@ class ConventionsPluginFunctionalTest {
         project("id 'java'", "");
         childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "conventions { beginFrom = 2001 }");
         Files.writeString(projectDir.resolve("build.gradle"),
-                "plugins {\n    id 'java'\n    id 'com.cleanroommc.conventions'\n}\n");
+                "plugins {\n    id 'java'\n    id 'com.cleanroommc.conventions'\n}\n\n"
+                        + "conventions { beginFrom = 2010 }\n");
 
         String output = runAndFail("--parallel", "extractConventions").getOutput();
 
