@@ -62,6 +62,7 @@ public class ConventionsStylePlugin implements Plugin<Project> {
                     task.getHeaderExempt()
                             .from(project.provider(() -> ApplyLicenseHeaderTask.skipped(project,
                                     ConventionsExtension.register(project).getHeader())));
+                    task.getProjectDirectory().convention(project.getLayout().getProjectDirectory());
                     task.getOutputFile()
                             .convention(project.getLayout().getBuildDirectory().file("conventions/checkstyle.xml"));
                 });

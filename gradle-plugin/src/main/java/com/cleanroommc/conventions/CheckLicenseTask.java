@@ -38,12 +38,15 @@ public abstract class CheckLicenseTask extends DefaultTask {
     static final String NAME = "checkLicense";
 
     static void register(Project project) {
-        if (project.getTasks().getNames().contains(NAME)) {
+        LicenseMode license = LicenseMode.from(project);
+        if (license == LicenseMode.NONE
+                || project.getTasks().withType(CheckLicenseTask.class).getNames().contains(NAME)) {
             return;
         }
-        LicenseMode license = LicenseMode.from(project);
-        if (license == LicenseMode.NONE) {
-            return;
+        if (project.getTasks().getNames().contains(NAME)) {
+            throw new GradleException("Task '" + NAME + "' in " + project + " is not a "
+                            + CheckLicenseTask.class.getName()
+                            + ". Rename the existing task, the conventions plugins need that name.");
         }
         Provider<CopyrightNotice> notice = CopyrightNotice.provider(project);
         project.getTasks().register(NAME, CheckLicenseTask.class, task -> {

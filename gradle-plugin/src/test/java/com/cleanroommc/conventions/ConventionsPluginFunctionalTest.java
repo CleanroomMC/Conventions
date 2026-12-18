@@ -796,6 +796,22 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void benchmarkingConfiguresAnExistingBenchmarkSourceSet() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.benchmarking' apply false",
+                "sourceSets { benchmark }\napply plugin: 'com.cleanroommc.conventions.benchmarking'\n\n"
+                        + printBenchmarking() + printBenchmarkDependencies());
+        String output = run("printBenchmarking", "printBenchmarkDependencies").getOutput();
+        assertThat(output).contains("benchmarking=present", "org.openjdk.jmh:jmh-core:");
+    }
+
+    @Test
+    void benchmarkingFailsWhenABenchmarkTaskAlreadyExists() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.benchmarking' apply false",
+                "tasks.register('jcstress')\napply plugin: 'com.cleanroommc.conventions.benchmarking'\n");
+        assertThat(runAndFail("help").getOutput()).contains("Task 'jcstress' already exists");
+    }
+
+    @Test
     void jmhVersionCanBeConfiguredThroughTheExtension() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.benchmarking'",
                 "conventions { jmhVersion = '1.36' }\n\n" + printBenchmarkDependencies());
@@ -1020,6 +1036,33 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void publishesTheReobfuscatedJarAmongOtherOutputs() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.mod'",
+                """
+                tasks.register('reobfJar') {
+                    outputs.file(layout.buildDirectory.file('reobf/example-srg.jar'))
+                    outputs.file(layout.buildDirectory.file('reobf/mappings.srg'))
+                }
+                """
+                        + printModFile());
+        assertThat(run("printModFile").getOutput()).contains("modFile=example-srg.jar");
+    }
+
+    @Test
+    void failsWhenReobfuscationOutputsMoreThanOneJar() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.mod'",
+                """
+                tasks.register('reobfJar') {
+                    outputs.file(layout.buildDirectory.file('reobf/a.jar'))
+                    outputs.file(layout.buildDirectory.file('reobf/b.jar'))
+                }
+                """
+                        + printModFile());
+        assertThat(runAndFail("printModFile").getOutput()).contains("reobfJar in root project "
+                        + "'conventions-under-test' outputs more than one jar");
+    }
+
+    @Test
     void publishesTheJarWhenReobfuscationRenamesItInPlace() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.mod'",
                 "tasks.register('reobfJar') { }\n\n" + printModFile());
@@ -1044,6 +1087,14 @@ class ConventionsPluginFunctionalTest {
         project("id 'java'\n    id 'com.cleanroommc.conventions.mod'", printChangelog());
         Files.writeString(projectDir.resolve("NOTES.md"), "Fixed a bug");
         String output = runner(Map.of("CHANGELOG_FILE", "NOTES.md"), "printChangelog").build().getOutput();
+        assertThat(output).contains("changelog=Fixed a bug");
+    }
+
+    @Test
+    void readsTheReleaseNotesWhenTheEnvironmentNamesNoFile() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.mod'", printChangelog());
+        Files.writeString(projectDir.resolve("RELEASE_NOTES.md"), "Fixed a bug");
+        String output = runner(Map.of("CHANGELOG_FILE", " "), "printChangelog").build().getOutput();
         assertThat(output).contains("changelog=Fixed a bug");
     }
 
@@ -1189,6 +1240,32 @@ class ConventionsPluginFunctionalTest {
         Files.writeString(source, javaSource(LicenseMode.VISIBLE, CopyrightNotice.of(2021, 2022),
                         "package example;\n\npublic class Example {\n}\n"));
         assertThat(run("checkstyleMain").getOutput()).contains("BUILD SUCCESSFUL");
+    }
+
+    @Test
+    void checkstyleConfigurationHoldsNoAbsolutePath() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.style'",
+                "conventions {\n    header {\n        exclude('**/vendor/**')\n    }\n}\n");
+        Path vendor = Files.createDirectories(projectDir.resolve("src/main/java/example/vendor"));
+        Files.writeString(vendor.resolve("Example.java"), "package example.vendor;\n\npublic class Example {\n}\n");
+        run("generateConventionsCheckstyleConfig");
+        assertThat(projectDir.resolve("build/conventions/checkstyle.xml"))
+                .content()
+                .contains("example\\E[\\\\/]\\Qvendor")
+                .doesNotContain(projectDir.toString());
+    }
+
+    @Test
+    void conventionTasksFailOnATaskOfTheSameNameAndAnotherType() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.license' apply false",
+                "tasks.register('checkLicense')\napply plugin: 'com.cleanroommc.conventions.license'\n");
+        assertThat(runAndFail("help").getOutput()).contains("Task 'checkLicense' in root project "
+                        + "'conventions-under-test' is not a com.cleanroommc.conventions.CheckLicenseTask");
+
+        project("id 'java'\n    id 'com.cleanroommc.conventions.style' apply false",
+                "tasks.register('extractConventions')\napply plugin: 'com.cleanroommc.conventions.style'\n");
+        assertThat(runAndFail("help").getOutput()).contains("Task 'extractConventions' in root project "
+                        + "'conventions-under-test' is not an com.cleanroommc.conventions.ExtractConventionsTask");
     }
 
     @Test

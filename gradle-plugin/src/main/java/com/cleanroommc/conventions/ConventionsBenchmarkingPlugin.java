@@ -10,6 +10,7 @@
 
 package com.cleanroommc.conventions;
 
+import org.gradle.api.GradleException;
 import org.gradle.api.NamedDomainObjectProvider;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
@@ -25,6 +26,7 @@ import org.gradle.api.tasks.TaskContainer;
 import org.gradle.jvm.toolchain.JavaToolchainService;
 
 import java.io.File;
+import java.util.List;
 
 /**
  * Benchmarking Conventions plugin.
@@ -32,6 +34,7 @@ import java.io.File;
 public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
 
     private static final String BENCHMARK_SOURCE_SET_NAME = "benchmark";
+    private static final String JCSTRESS_TASK_NAME = "jcstress";
 
     @Override
     public void apply(Project project) {
@@ -43,7 +46,10 @@ public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
         JavaPluginExtension java = project.getExtensions().getByType(JavaPluginExtension.class);
         SourceSetContainer sourceSets = java.getSourceSets();
         NamedDomainObjectProvider<SourceSet> main = sourceSets.named(SourceSet.MAIN_SOURCE_SET_NAME);
-        NamedDomainObjectProvider<SourceSet> benchmark = sourceSets.register(BENCHMARK_SOURCE_SET_NAME, sourceSet -> {
+        NamedDomainObjectProvider<SourceSet> benchmark = sourceSets.getNames().contains(BENCHMARK_SOURCE_SET_NAME)
+                ? sourceSets.named(BENCHMARK_SOURCE_SET_NAME)
+                : sourceSets.register(BENCHMARK_SOURCE_SET_NAME);
+        benchmark.configure(sourceSet -> {
             FileCollection mainOutput = project.files(main.map(SourceSet::getOutput));
             FileCollection mainCompileClasspath = project.files(main.map(SourceSet::getCompileClasspath));
             FileCollection mainRuntimeClasspath = project.files(main.map(SourceSet::getRuntimeClasspath));
@@ -65,6 +71,12 @@ public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
 
         JavaToolchainService toolchains = project.getExtensions().getByType(JavaToolchainService.class);
         TaskContainer tasks = project.getTasks();
+        for (String name : List.of(BENCHMARK_SOURCE_SET_NAME, JCSTRESS_TASK_NAME)) {
+            if (tasks.getNames().contains(name)) {
+                throw new GradleException("Task '" + name + "' already exists in " + project + ". Rename it, the "
+                                + "benchmarking conventions register a task of that name.");
+            }
+        }
         tasks.register(BENCHMARK_SOURCE_SET_NAME, JavaExec.class, task -> {
             task.setGroup("benchmark");
             task.setDescription("Runs the JMH benchmark suite.");
@@ -72,7 +84,7 @@ public class ConventionsBenchmarkingPlugin implements Plugin<Project> {
             task.setClasspath(project.files(benchmark.map(SourceSet::getRuntimeClasspath)));
             task.getJavaLauncher().set(toolchains.launcherFor(java.getToolchain()));
         });
-        tasks.register("jcstress", JavaExec.class, task -> {
+        tasks.register(JCSTRESS_TASK_NAME, JavaExec.class, task -> {
             task.setGroup("benchmark");
             task.setDescription("Runs the JCStress concurrency tests.");
             task.getMainClass().set("org.openjdk.jcstress.Main");

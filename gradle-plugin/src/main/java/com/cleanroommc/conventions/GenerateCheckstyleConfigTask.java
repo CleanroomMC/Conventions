@@ -12,20 +12,23 @@ package com.cleanroommc.conventions;
 
 import org.gradle.api.DefaultTask;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.RegularFileProperty;
 import org.gradle.api.provider.Property;
 import org.gradle.api.tasks.CacheableTask;
 import org.gradle.api.tasks.Input;
-import org.gradle.api.tasks.InputFiles;
+import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputFile;
-import org.gradle.api.tasks.PathSensitive;
-import org.gradle.api.tasks.PathSensitivity;
 import org.gradle.api.tasks.TaskAction;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 @CacheableTask
 public abstract class GenerateCheckstyleConfigTask extends DefaultTask {
@@ -35,10 +38,21 @@ public abstract class GenerateCheckstyleConfigTask extends DefaultTask {
     @Input
     public abstract Property<String> getContents();
 
-    // The generated configuration names these files by absolute path.
-    @InputFiles
-    @PathSensitive(PathSensitivity.ABSOLUTE)
+    @Internal
     public abstract ConfigurableFileCollection getHeaderExempt();
+
+    @Internal
+    public abstract DirectoryProperty getProjectDirectory();
+
+    @Input
+    public SortedSet<String> getHeaderExemptPaths() {
+        Path projectDirectory = getProjectDirectory().getAsFile().get().toPath();
+        return getHeaderExempt()
+                .getFiles()
+                .stream()
+                .map(file -> projectDirectory.relativize(file.toPath()).toString().replace(File.separatorChar, '/'))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
 
     @OutputFile
     public abstract RegularFileProperty getOutputFile();
@@ -47,7 +61,7 @@ public abstract class GenerateCheckstyleConfigTask extends DefaultTask {
     public final void generate() throws IOException {
         Path output = getOutputFile().getAsFile().get().toPath();
         Files.createDirectories(output.getParent());
-        Files.writeString(output, ConventionsFile.exemptFromHeader(getContents().get(), getHeaderExempt().getFiles()),
+        Files.writeString(output, ConventionsFile.exemptFromHeader(getContents().get(), getHeaderExemptPaths()),
                 StandardCharsets.UTF_8);
     }
 

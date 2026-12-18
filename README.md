@@ -240,7 +240,7 @@ Disabled by default. Enable it through the aggregate plugin in `gradle.propertie
 conventions.benchmarking = true
 ```
 
-You can also apply `com.cleanroommc.conventions.benchmarking` directly. It creates an isolated `benchmark` source set rooted at `src/benchmark/java` and `src/benchmark/resources`, with OpenJDK JMH and JCStress on its implementation and annotation processor classpaths. Its compile and runtime classpaths include `main` output and dependencies. It does not inherit from `test` or run as part of `test`, `check` or `build`.
+You can also apply `com.cleanroommc.conventions.benchmarking` directly. It creates an isolated `benchmark` source set rooted at `src/benchmark/java` and `src/benchmark/resources`, with OpenJDK JMH and JCStress on its implementation and annotation processor classpaths. Its compile and runtime classpaths include `main` output and dependencies. It does not inherit from `test` or run as part of `test`, `check` or `build`. A `benchmark` source set the build already declares is configured in place, and an existing `benchmark` or `jcstress` task fails the build.
 
 Put JMH benchmarks and JCStress tests under `src/benchmark/java` and add any benchmark-only libraries to `benchmarkImplementation`:
 
@@ -316,7 +316,7 @@ This exposes the [mod-publish-plugin's](https://modmuss50.github.io/mod-publish-
 > The following properties have been applied:
 > - Minecraft Version: "1.12.2"
 > - Mod Loader: "forge" ("cleanroom" if/when distributions support it)
-> - File: output of the "reobfJar" task where the toolchain produces one, otherwise "jar"
+> - File: the jar output of the "reobfJar" task where the toolchain produces one, otherwise "jar". More than one jar output fails, so set `publishMods.file` yourself in that case
 > - Max Retries: 5
 > - Version: `project.version`
 > - Version Type: (Alpha/Beta/Stable) applied via Cleanroom's Versioning module

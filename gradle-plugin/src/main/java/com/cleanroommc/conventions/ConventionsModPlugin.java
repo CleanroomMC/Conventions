@@ -18,6 +18,7 @@ import me.modmuss50.mpp.ReleaseType;
 import me.modmuss50.mpp.platforms.curseforge.Curseforge;
 import me.modmuss50.mpp.platforms.modrinth.Modrinth;
 
+import org.gradle.api.GradleException;
 import org.gradle.api.Plugin;
 import org.gradle.api.Project;
 import org.gradle.api.file.Directory;
@@ -29,7 +30,9 @@ import org.gradle.api.provider.Provider;
 import org.gradle.api.tasks.TaskContainer;
 import org.gradle.api.tasks.bundling.Jar;
 
+import java.io.File;
 import java.util.List;
+import java.util.Set;
 
 public class ConventionsModPlugin implements Plugin<Project> {
 
@@ -39,16 +42,22 @@ public class ConventionsModPlugin implements Plugin<Project> {
     private static Provider<RegularFile> modArchive(Project project) {
         TaskContainer tasks = project.getTasks();
         ProjectLayout layout = project.getLayout();
+        String displayName = project.getDisplayName();
         Provider<RegularFile> jar = tasks.named("jar", Jar.class).flatMap(Jar::getArchiveFile);
         if (!tasks.getNames().contains(REOBF_JAR_TASK)) {
             return jar;
         }
         return tasks.named(REOBF_JAR_TASK).flatMap(reobf -> {
-            FileCollection outputs = reobf.getOutputs().getFiles();
-            if (outputs.getFiles().size() != 1) {
+            FileCollection jars = reobf.getOutputs().getFiles().filter(file -> file.getName().endsWith(".jar"));
+            Set<File> files = jars.getFiles();
+            if (files.isEmpty()) {
                 return jar;
             }
-            return layout.file(outputs.getElements().map(files -> files.iterator().next().getAsFile()));
+            if (files.size() > 1) {
+                throw new GradleException(REOBF_JAR_TASK + " in " + displayName + " outputs more than one jar, " + files
+                                + ". Set publishMods.file to the one to publish.");
+            }
+            return layout.file(jars.getElements().map(elements -> elements.iterator().next().getAsFile()));
         });
     }
 
@@ -73,6 +82,7 @@ public class ConventionsModPlugin implements Plugin<Project> {
         Directory projectDirectory = project.getLayout().getProjectDirectory();
         Provider<RegularFile> releaseNotes = project.getProviders()
                 .environmentVariable("CHANGELOG_FILE")
+                .filter(name -> !name.isBlank())
                 .orElse("RELEASE_NOTES.md")
                 .map(projectDirectory::file);
         publishing.getChangelog().convention(project.getProviders().fileContents(releaseNotes).getAsText().orElse(""));

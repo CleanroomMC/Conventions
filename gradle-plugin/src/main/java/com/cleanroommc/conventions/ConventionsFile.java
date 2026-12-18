@@ -14,11 +14,11 @@ import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.provider.Provider;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -70,14 +70,19 @@ enum ConventionsFile {
     }
 
     /**
-     * Suppresses the header check for the given files and leaves every other check on them in force.
+     * Suppresses the header check for the given files and leaves every other check on them in force. Each path is
+     * relative to the project directory, uses {@code /} and matches as a suffix of the absolute path Checkstyle sees,
+     * so the configuration stays the same on every machine. Leading {@code ..} segments are dropped.
      */
-    static String exemptFromHeader(String checkstyle, Collection<File> files) {
-        if (files.isEmpty()) {
+    static String exemptFromHeader(String checkstyle, Collection<String> relativePaths) {
+        if (relativePaths.isEmpty()) {
             return checkstyle;
         }
-        String paths = files.stream()
-                .map(file -> Pattern.quote(file.getAbsolutePath()))
+        String paths = relativePaths.stream()
+                .map(path -> Arrays.stream(path.split("/"))
+                        .filter(segment -> !segment.equals(".."))
+                        .map(Pattern::quote)
+                        .collect(Collectors.joining("[\\\\/]", "[\\\\/]", "$")))
                 .collect(Collectors.joining("|"));
         return checkstyle.replace(HEADER_MODULE,
                 "<module name=\"SuppressionSingleFilter\">\n"

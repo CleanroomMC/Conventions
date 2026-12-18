@@ -53,8 +53,13 @@ public abstract class ExtractConventionsTask extends DefaultTask {
     static final String WRITTEN_FILES_SERVICE = "cleanroomConventionsWrittenFiles";
 
     static void register(Project project) {
-        if (project.getTasks().getNames().contains(NAME)) {
+        if (project.getTasks().withType(ExtractConventionsTask.class).getNames().contains(NAME)) {
             return;
+        }
+        if (project.getTasks().getNames().contains(NAME)) {
+            throw new GradleException("Task '" + NAME + "' in " + project + " is not an "
+                            + ExtractConventionsTask.class.getName()
+                            + ". Rename the existing task, the conventions plugins need that name.");
         }
         LicenseMode license = LicenseMode.from(project);
         Provider<CopyrightNotice> notice = CopyrightNotice.provider(project, project.getRootProject());
