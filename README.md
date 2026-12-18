@@ -105,7 +105,8 @@ The existing `conventions.repoUrl`, `conventions.junitVersion`, `conventions.moc
 
 Gradle reads `checkstyle.xml`, `formatj.toml`, `cliff.toml`, the selected `LICENSE`, and its `HEADER` from the plugin jar.
 Git, editors and git-cliff still need files on disk.
-`checkLicense` also reads `LICENSE` from the project directory or a parent directory, and every Java file has to start with `HEADER`.
+`checkLicense` also reads `LICENSE` from the project directory or a parent directory up to the Git worktree root, and every Java file has to start with `HEADER`.
+A `LICENSE` that differs only in its copyright year passes with a warning.
 `extractConventions` writes them into the root project directory. In a multi-project build every project applying the
 base or style conventions registers its own copy of the task, all writing the same root directory:
 
@@ -113,6 +114,8 @@ base or style conventions registers its own copy of the task, all writing the sa
 - `checkstyle.xml`, `formatj.toml`, `cliff.toml`
 - `.editorconfig`, `.gitattributes`
 - `.gitignore` (replaces the `# >>> cleanroom-conventions` region, keeps anything outside it, and fails if the region is opened but never closed)
+
+The first task to run writes each file. The build fails, naming both tasks, when two projects want different contents for the same file, such as from a different `beginFrom` or `author`.
 
 It is a manual task. Hook it from a project-specific setup task if you want it on a known name:
 
@@ -156,7 +159,7 @@ Set one license mode in `gradle.properties`:
 | `visible`                   | CleanroomMC License Version 1.0              | Custom           |
 | `none`                      | No license                                   | None             |
 
-`visible` is the default. The selected mode controls `checkLicense`, `extractConventions`, the Java header required by Checkstyle, and Maven POM license metadata. The license conventions apply `lifecycle-base`, so `checkLicense` is attached to `check` even without the `java` plugin, and it accepts a matching `LICENSE` in the project directory or a parent directory.
+`visible` is the default. The selected mode controls `checkLicense`, `extractConventions`, the Java header required by Checkstyle, and Maven POM license metadata. The license conventions apply `lifecycle-base`, so `checkLicense` is attached to `check` even without the `java` plugin, and it accepts a matching `LICENSE` in the project directory or a parent directory up to the Git worktree root.
 
 `none` turns licensing off. `checkLicense` and `applyLicenseHeader` are not registered, Checkstyle requires no header, `extractConventions` writes no `LICENSE` or `HEADER`, and the Maven POM declares no license.
 
