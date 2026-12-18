@@ -1045,6 +1045,19 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void applyLicenseHeaderKeepsLineEndingsAndDropsTheByteOrderMark() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.style'", "");
+        String body = "package example;\r\n\r\npublic class Example {\r\n}\r\n";
+        Path source = projectDir.resolve("src/main/java/example/Example.java");
+        Files.createDirectories(source.getParent());
+        Files.writeString(source, "\uFEFF" + body);
+
+        run("applyLicenseHeader");
+
+        assertThat(Files.readString(source)).isEqualTo(javaSource("").replace("\n", "\r\n") + body);
+    }
+
+    @Test
     void checkstyleExemptsTheSourcesTheHeaderFilterSkips() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.style'",
                 "conventions {\n    header {\n        exclude('**/vendor/**')\n    }\n}\n");

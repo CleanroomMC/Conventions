@@ -101,8 +101,12 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
         for (File file : getSource()) {
             Path path = file.toPath();
             String source = Files.readString(path, StandardCharsets.UTF_8);
+            if (source.startsWith("\uFEFF")) {
+                source = source.substring(1);
+            }
             if (!pattern.matcher(source.replace("\r\n", "\n")).lookingAt()) {
-                Files.writeString(path, header + source, StandardCharsets.UTF_8);
+                String separated = source.contains("\r\n") ? header.replace("\n", "\r\n") : header;
+                Files.writeString(path, separated + source, StandardCharsets.UTF_8);
                 applied++;
             }
         }
