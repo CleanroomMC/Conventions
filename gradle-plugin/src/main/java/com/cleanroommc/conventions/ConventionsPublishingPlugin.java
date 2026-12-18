@@ -27,6 +27,7 @@ import org.gradle.plugins.signing.SigningExtension;
 import org.gradle.plugins.signing.SigningPlugin;
 import org.gradle.process.ExecOutput;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,34 +40,36 @@ public class ConventionsPublishingPlugin implements Plugin<Project> {
     private static final String JAVA_GRADLE_PLUGIN_ID = "java-gradle-plugin";
     private static final String PLUGIN_PUBLISH_ID = "com.gradle.plugin-publish";
 
-    private static String canonicalHttpUrl(String url) {
+    static String canonicalHttpUrl(String url) {
         String canonical = url.trim();
-        if (canonical.endsWith(".git")) {
-            canonical = canonical.substring(0, canonical.length() - 4);
-        }
-        if (canonical.startsWith("git@")) {
-            int colon = canonical.indexOf(':');
-            if (colon > 4) {
-                canonical = "https://" + canonical.substring(4, colon) + "/" + canonical.substring(colon + 1);
-            }
-        } else if (canonical.startsWith("ssh://git@")) {
-            canonical = "https://" + canonical.substring("ssh://git@".length());
-        } else if (canonical.startsWith("git://")) {
-            canonical = "https://" + canonical.substring("git://".length());
-        }
         if (canonical.endsWith("/")) {
             canonical = canonical.substring(0, canonical.length() - 1);
         }
-        return canonical;
+        if (canonical.endsWith(".git")) {
+            canonical = canonical.substring(0, canonical.length() - 4);
+        }
+        if (!canonical.contains("://")) {
+            int at = canonical.indexOf('@');
+            int colon = canonical.indexOf(':');
+            if (at > 0 && colon > at) {
+                return "https://" + canonical.substring(at + 1, colon) + "/" + canonical.substring(colon + 1);
+            }
+            return canonical;
+        }
+        URI uri = URI.create(canonical);
+        if (uri.getHost() == null) {
+            return canonical;
+        }
+        boolean web = "https".equals(uri.getScheme()) || "http".equals(uri.getScheme());
+        String port = web && uri.getPort() >= 0 ? ":" + uri.getPort() : "";
+        return (web ? uri.getScheme() : "https") + "://" + uri.getHost() + port + uri.getRawPath();
     }
 
-    private static String scmDeveloperConnection(String url) {
+    static String scmDeveloperConnection(String url) {
         if (url.startsWith("https://")) {
-            String hostAndPath = url.substring("https://".length());
-            int slash = hostAndPath.indexOf('/');
-            if (slash > 0) {
-                return "scm:git:git@" + hostAndPath.substring(0, slash) + ":" + hostAndPath.substring(slash + 1)
-                        + ".git";
+            URI uri = URI.create(url);
+            if (uri.getHost() != null && uri.getRawPath().length() > 1) {
+                return "scm:git:git@" + uri.getHost() + ":" + uri.getRawPath().substring(1) + ".git";
             }
         }
         return "scm:git:" + url + ".git";
