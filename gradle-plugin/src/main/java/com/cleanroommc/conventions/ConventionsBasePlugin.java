@@ -67,8 +67,7 @@ public class ConventionsBasePlugin implements Plugin<Project> {
                         _ -> extensions.getByType(JavaPluginExtension.class)
                                 .getToolchain()
                                 .getLanguageVersion()
-                                .set(JavaLanguageVersion.of(ConventionsProperty.JAVA_VERSION.get(project,
-                                        ConventionsDefaults.JAVA_VERSION))));
+                                .set(JavaLanguageVersion.of(ConventionsProperty.javaMajor(project))));
 
         // Verifiable rebuilds
         tasks.withType(AbstractArchiveTask.class).configureEach(task -> {

@@ -10,9 +10,12 @@
 
 package com.cleanroommc.conventions;
 
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.ProviderFactory;
+
+import java.util.Locale;
 
 enum ConventionsProperty {
 
@@ -39,7 +42,12 @@ enum ConventionsProperty {
     }
 
     static int javaMajor(Project project) {
-        return Integer.parseInt(JAVA_VERSION.get(project, ConventionsDefaults.JAVA_VERSION));
+        String value = JAVA_VERSION.get(project, ConventionsDefaults.JAVA_VERSION);
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new GradleException(JAVA_VERSION + " must be a Java major version, but is '" + value + "'.", e);
+        }
     }
 
     @Override
@@ -48,7 +56,7 @@ enum ConventionsProperty {
     }
 
     Provider<String> provider(ProviderFactory providers) {
-        return providers.gradleProperty(key);
+        return providers.gradleProperty(key).map(String::trim).filter(value -> !value.isEmpty());
     }
 
     Provider<String> provider(Project project) {
@@ -59,8 +67,16 @@ enum ConventionsProperty {
         return provider(project).getOrElse(defaultValue);
     }
 
+    Provider<Boolean> flag(ProviderFactory providers) {
+        return provider(providers).map(value -> switch (value.toLowerCase(Locale.ROOT)) {
+            case "true" -> true;
+            case "false" -> false;
+            default -> throw new GradleException(key + " must be true or false, but is '" + value + "'.");
+        });
+    }
+
     boolean flag(ProviderFactory providers, boolean defaultValue) {
-        return provider(providers).map(Boolean::parseBoolean).getOrElse(defaultValue);
+        return flag(providers).getOrElse(defaultValue);
     }
 
 }

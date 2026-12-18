@@ -38,9 +38,9 @@ public class ConventionsPlugin implements Plugin<Project> {
         if (ConventionsProperty.BENCHMARKING.flag(project.getProviders(), false)) {
             project.getPluginManager().apply(ConventionsBenchmarkingPlugin.class);
         }
-        Provider<String> modPublishing = ConventionsProperty.MOD_PUBLISHING.provider(project);
+        Provider<Boolean> modPublishing = ConventionsProperty.MOD_PUBLISHING.flag(project.getProviders());
         if (modPublishing.isPresent()) {
-            if (Boolean.parseBoolean(modPublishing.get())) {
+            if (modPublishing.get()) {
                 project.getPluginManager().apply(ConventionsModPlugin.class);
             }
         } else {

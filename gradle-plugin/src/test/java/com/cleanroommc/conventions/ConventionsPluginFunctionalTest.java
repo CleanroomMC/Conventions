@@ -671,6 +671,29 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void anInvalidJavaMajorNamesTheProperty() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.base'", "");
+        property("conventions.javaMajor = java21");
+        assertThat(runAndFail("help").getOutput()).contains("conventions.javaMajor must be a Java major version");
+    }
+
+    @Test
+    void aMisspelledFlagFailsInsteadOfTurningOff() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions'", "");
+        property("conventions.benchmarking = ture");
+        assertThat(runAndFail("help").getOutput()).contains("conventions.benchmarking must be true or false, but is "
+                        + "'ture'");
+    }
+
+    @Test
+    void aBlankVersionFallsBackToTheDefault() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.testing'", printTestDependencies());
+        property("conventions.mockitoVersion =");
+        assertThat(run("printTestDependencies").getOutput()).contains("org.mockito:mockito-core:"
+                        + ConventionsDefaults.MOCKITO_VERSION);
+    }
+
+    @Test
     void testingAddsJUnitMockitoAndAssertJ() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.testing'", printTestDependencies());
 
