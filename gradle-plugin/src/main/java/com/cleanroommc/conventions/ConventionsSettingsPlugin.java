@@ -32,7 +32,8 @@ public class ConventionsSettingsPlugin implements Plugin<Settings> {
     public void apply(Settings settings) {
         DependencyResolutionManagement resolution = settings.getDependencyResolutionManagement();
         settings.getGradle().settingsEvaluated(_ -> {
-            if (resolution.getRepositoriesMode().get() == RepositoriesMode.PREFER_PROJECT) {
+            if (resolution.getRepositoriesMode().get() == RepositoriesMode.PREFER_PROJECT
+                    && resolution.getRepositories().isEmpty()) {
                 settings.getGradle()
                         .getLifecycle()
                         .beforeProject(project -> addRepositories(project.getRepositories()));
