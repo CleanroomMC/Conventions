@@ -57,8 +57,8 @@ final class CopyrightNotice {
         Provider<String> author = conventions.getAuthor();
         Provider<Integer> begin = conventions.getBeginFrom().orElse(beginProvider(persistedProject, author));
         Provider<Integer> current = currentYear(project.getProviders());
-        return author.flatMap(holder -> current.zip(begin,
-                (currentYear, firstYear) -> new CopyrightNotice(firstYear, currentYear, holder)));
+        return author.flatMap(holder -> current.zip(begin, (currentYear, firstYear) -> new CopyrightNotice(firstYear,
+                        currentYear, holder)));
     }
 
     static Provider<Integer> beginProvider(Project project, Provider<String> author) {

@@ -361,8 +361,8 @@ class ConventionsPluginFunctionalTest {
         int current = Year.now().getValue();
         int previous = current - 1;
         project("id 'java'\n    id 'com.cleanroommc.conventions'", "");
-        Files.writeString(projectDir.resolve("HEADER"),
-                LicenseMode.VISIBLE.headerText(CopyrightNotice.of(previous, previous)));
+        Files.writeString(projectDir.resolve("HEADER"), LicenseMode.VISIBLE.headerText(CopyrightNotice.of(previous,
+                        previous)));
 
         run("extractConventions");
 
@@ -380,8 +380,8 @@ class ConventionsPluginFunctionalTest {
         projectDir = Files.createDirectory(parent.resolve("consumer"));
         project("id 'java'\n    id 'com.cleanroommc.conventions'", "");
         Files.move(projectDir.resolve(".git"), parent.resolve(".git"));
-        Files.writeString(parent.resolve("HEADER"),
-                LicenseMode.VISIBLE.headerText(CopyrightNotice.of(begin, current - 1)));
+        Files.writeString(parent.resolve("HEADER"), LicenseMode.VISIBLE.headerText(CopyrightNotice.of(begin,
+                        current - 1)));
 
         run("extractConventions");
 
@@ -395,8 +395,8 @@ class ConventionsPluginFunctionalTest {
         int begin = current - 3;
         project("id 'java'\n    id 'com.cleanroommc.conventions'", "");
         run("--configuration-cache", "extractConventions");
-        Files.writeString(projectDir.resolve("HEADER"),
-                LicenseMode.VISIBLE.headerText(CopyrightNotice.of(begin, begin)));
+        Files.writeString(projectDir.resolve("HEADER"), LicenseMode.VISIBLE.headerText(CopyrightNotice.of(begin,
+                        begin)));
 
         BuildResult second = run("--configuration-cache", "extractConventions");
 
@@ -1128,8 +1128,7 @@ class ConventionsPluginFunctionalTest {
         project("id 'java'\n    id 'com.cleanroommc.conventions.style'", "");
         Path source = projectDir.resolve("src/main/java/example/Example.java");
         Files.createDirectories(source.getParent());
-        Files.writeString(source,
-                javaSource(LicenseMode.VISIBLE, CopyrightNotice.of(2021, 2022),
+        Files.writeString(source, javaSource(LicenseMode.VISIBLE, CopyrightNotice.of(2021, 2022),
                         "package example;\n\npublic class Example {\n}\n"));
         assertThat(run("checkstyleMain").getOutput()).contains("BUILD SUCCESSFUL");
     }
@@ -1158,8 +1157,9 @@ class ConventionsPluginFunctionalTest {
     void checkLicenseWarnsAboutAnOutdatedYear() throws IOException {
         int previous = Year.now().getValue() - 1;
         project("id 'java'\n    id 'com.cleanroommc.conventions.license'", "");
-        Files.writeString(projectDir.resolve("LICENSE"),
-                LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(previous - 1, previous)));
+        Files.writeString(projectDir.resolve("LICENSE"), LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(previous
+                                - 1,
+                        previous)));
         assertThat(run("checkLicense").getOutput()).contains("outdated copyright year");
     }
 
@@ -1178,8 +1178,8 @@ class ConventionsPluginFunctionalTest {
         int begin = current - 5;
         project("id 'java'", "");
         Path child = childProject("id 'java'\n    id 'com.cleanroommc.conventions.license'", "");
-        Files.writeString(child.resolve("LICENSE"),
-                LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(begin, current)));
+        Files.writeString(child.resolve("LICENSE"), LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(begin,
+                        current)));
 
         assertThat(projectDir.resolve("LICENSE")).doesNotExist();
         assertThat(run(":child:checkLicense").getOutput()).contains("BUILD SUCCESSFUL");
@@ -1244,10 +1244,10 @@ class ConventionsPluginFunctionalTest {
         int childBegin = current - 2;
         project("id 'java'", "");
         Path child = childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "");
-        Files.writeString(projectDir.resolve("HEADER"),
-                LicenseMode.VISIBLE.headerText(CopyrightNotice.of(rootBegin, current - 1)));
-        Files.writeString(child.resolve("HEADER"),
-                LicenseMode.VISIBLE.headerText(CopyrightNotice.of(childBegin, childBegin)));
+        Files.writeString(projectDir.resolve("HEADER"), LicenseMode.VISIBLE.headerText(CopyrightNotice.of(rootBegin,
+                        current - 1)));
+        Files.writeString(child.resolve("HEADER"), LicenseMode.VISIBLE.headerText(CopyrightNotice.of(childBegin,
+                        childBegin)));
 
         run(":child:extractConventions");
 
