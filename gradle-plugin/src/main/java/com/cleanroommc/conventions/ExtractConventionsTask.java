@@ -16,8 +16,12 @@ import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
 import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.provider.MapProperty;
+import org.gradle.api.provider.Property;
 import org.gradle.api.provider.Provider;
 import org.gradle.api.provider.SetProperty;
+import org.gradle.api.services.BuildService;
+import org.gradle.api.services.BuildServiceParameters;
+import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.OutputFiles;
@@ -28,8 +32,12 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Writes packed convention files into a directory. Not attached to {@code build}, {@code check} or
@@ -41,6 +49,7 @@ public abstract class ExtractConventionsTask extends DefaultTask {
     static final String NAME = "extractConventions";
     static final String REGION_BEGIN = "# >>> cleanroom-conventions";
     static final String REGION_END = "# <<< cleanroom-conventions";
+    static final String WRITTEN_FILES_SERVICE = "cleanroomConventionsWrittenFiles";
 
     static void register(Project project) {
         if (project.getTasks().getNames().contains(NAME)) {
@@ -48,6 +57,7 @@ public abstract class ExtractConventionsTask extends DefaultTask {
         }
         LicenseMode license = LicenseMode.from(project);
         Provider<CopyrightNotice> notice = CopyrightNotice.provider(project, project.getRootProject());
+        project.getGradle().getSharedServices().registerIfAbsent(WRITTEN_FILES_SERVICE, WrittenFiles.class);
         project.getTasks().register(NAME, ExtractConventionsTask.class, task -> {
             task.setGroup("conventions");
             task.setDescription("Writes convention files into the project directory. Not attached to build, check or "
@@ -124,11 +134,33 @@ public abstract class ExtractConventionsTask extends DefaultTask {
     @OutputFiles
     public abstract ConfigurableFileCollection getOutputFiles();
 
+    // Every project that applies the plugin writes into the root directory, so the first task to claim a file writes it
+    // and the rest must agree with it.
+    @ServiceReference(WRITTEN_FILES_SERVICE)
+    public abstract Property<WrittenFiles> getWrittenFiles();
+
     @TaskAction
     public final void extract() throws IOException {
-        Path destination = getDestinationDirectory().getAsFile().get().toPath();
+        Path destination = getDestinationDirectory().getAsFile().get().toPath().toAbsolutePath().normalize();
         Set<String> merged = getMergedPaths().get();
+        Map<Path, WrittenFiles.Claim> claims = getWrittenFiles().get().claims;
+        Map<String, String> claimed = new LinkedHashMap<>();
+        List<String> conflicts = new ArrayList<>();
         for (Map.Entry<String, String> entry : getContents().get().entrySet()) {
+            WrittenFiles.Claim existing = claims.putIfAbsent(destination.resolve(entry.getKey()),
+                    new WrittenFiles.Claim(getPath(), entry.getValue()));
+            if (existing == null) {
+                claimed.put(entry.getKey(), entry.getValue());
+            } else if (!existing.content().equals(entry.getValue())) {
+                conflicts.add(entry.getKey() + " (" + existing.task() + " and " + getPath() + ")");
+            }
+        }
+        if (!conflicts.isEmpty()) {
+            throw new GradleException("Projects want different contents for the same convention files:\n  "
+                            + String.join("\n  ", conflicts)
+                            + "\nAlign their license, author and beginFrom, or apply the conventions in one project.");
+        }
+        for (Map.Entry<String, String> entry : claimed.entrySet()) {
             Path target = destination.resolve(entry.getKey());
             String incoming = entry.getValue();
             String outgoing = incoming;
@@ -141,6 +173,14 @@ public abstract class ExtractConventionsTask extends DefaultTask {
             }
             Files.writeString(target, outgoing, StandardCharsets.UTF_8);
         }
+    }
+
+    public abstract static class WrittenFiles implements BuildService<BuildServiceParameters.None> {
+
+        final Map<Path, Claim> claims = new ConcurrentHashMap<>();
+
+        record Claim(String task, String content) { }
+
     }
 
 }

@@ -1131,6 +1131,32 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void extractionFailsWhenProjectsDisagreeOnARootFile() throws IOException {
+        project("id 'java'", "");
+        childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "conventions { beginFrom = 2001 }");
+        Files.writeString(projectDir.resolve("build.gradle"),
+                "plugins {\n    id 'java'\n    id 'com.cleanroommc.conventions'\n}\n");
+
+        String output = runAndFail("--parallel", "extractConventions").getOutput();
+
+        assertThat(output).contains("HEADER");
+        assertThat(output).contains(":extractConventions");
+        assertThat(output).contains(":child:extractConventions");
+    }
+
+    @Test
+    void extractionToleratesProjectsThatAgreeOnRootFiles() throws IOException {
+        project("id 'java'", "");
+        childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "");
+        Files.writeString(projectDir.resolve("build.gradle"),
+                "plugins {\n    id 'java'\n    id 'com.cleanroommc.conventions'\n}\n");
+
+        run("--parallel", "extractConventions");
+
+        assertThat(Files.readString(projectDir.resolve("LICENSE"))).contains("CleanroomMC License");
+    }
+
+    @Test
     void childExtractionKeepsTheRootYearWhenBeginFromIsImplicit() throws IOException {
         int current = Year.now().getValue();
         int rootBegin = current - 5;
