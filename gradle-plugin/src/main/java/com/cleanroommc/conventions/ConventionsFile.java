@@ -37,7 +37,7 @@ enum ConventionsFile {
     private static final String HEADER_MODULE = "<module name=\"RegexpHeader\">";
     private static final Pattern HEADER_CHECK = Pattern.compile("(?s)(\\s*<!--[^>]*-->)?\\s*" + HEADER_MODULE
                     + ".*?</module>");
-    private static final String YEAR_PATTERN = "\\d{4}(?:-(?:\\d{4}|present))?";
+    static final String YEAR_PATTERN = "\\d{4}(?:-(?:\\d{4}|present))?";
 
     private final String fileName;
     private final String resourceName;

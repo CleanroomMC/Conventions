@@ -105,7 +105,8 @@ final class CopyrightNotice {
     }
 
     /**
-     * Walks parent directories for an existing copyright notice, so an established starting year survives a new year.
+     * Walks parent directories up to the Git worktree root for an existing copyright notice, so an established starting
+     * year survives a new year.
      * Its depth is not known up front, so a value source carries the reads past the configuration cache.
      */
     public abstract static class PersistedBeginYear implements ValueSource<Integer, PersistedBeginYear.Parameters> {
@@ -136,6 +137,9 @@ final class CopyrightNotice {
                     if (year != null) {
                         return year;
                     }
+                }
+                if (Files.exists(cursor.resolve(".git"))) {
+                    return null;
                 }
                 cursor = cursor.getParent();
             }

@@ -26,9 +26,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 /**
- * Requires {@code LICENSE} in the project directory or a parent directory to match the configured license mode.
+ * Requires {@code LICENSE} in the project directory, or a parent directory up to the Git worktree root, to match the
+ * configured license mode. A copyright year that differs only warns.
  */
 @DisableCachingByDefault(because = "License verification is cheap and has no outputs")
 public abstract class CheckLicenseTask extends DefaultTask {
@@ -49,6 +51,8 @@ public abstract class CheckLicenseTask extends DefaultTask {
             task.setDescription("Requires LICENSE in the project directory or a parent directory to match the "
                             + "configured license mode.");
             task.getExpected().convention(notice.map(license::licenseText));
+            task.getExpectedPattern()
+                    .convention(ConventionsExtension.register(project).getAuthor().map(license::licensePattern));
             task.getExpectedName().convention(license.displayName());
             task.getStartDirectory().convention(project.getLayout().getProjectDirectory());
         });
@@ -62,6 +66,9 @@ public abstract class CheckLicenseTask extends DefaultTask {
             Path candidate = dir.resolve("LICENSE");
             if (Files.isRegularFile(candidate)) {
                 return candidate;
+            }
+            if (Files.exists(dir.resolve(".git"))) {
+                return null;
             }
             dir = dir.getParent();
         }
@@ -80,6 +87,9 @@ public abstract class CheckLicenseTask extends DefaultTask {
     public abstract Property<String> getExpected();
 
     @Input
+    public abstract Property<String> getExpectedPattern();
+
+    @Input
     public abstract Property<String> getExpectedName();
 
     @Internal
@@ -94,9 +104,14 @@ public abstract class CheckLicenseTask extends DefaultTask {
                             + " to the project directory or a parent directory.");
         }
         String actual = Files.readString(license, StandardCharsets.UTF_8);
-        if (!sameLicense(getExpected().get(), actual)) {
-            throw new GradleException(license + " does not match " + getExpectedName().get() + ".");
+        if (sameLicense(getExpected().get(), actual)) {
+            return;
         }
+        if (Pattern.compile(getExpectedPattern().get()).matcher(normalize(actual)).matches()) {
+            getLogger().warn("{} carries an outdated copyright year. Run extractConventions to advance it.", license);
+            return;
+        }
+        throw new GradleException(license + " does not match " + getExpectedName().get() + ".");
     }
 
 }

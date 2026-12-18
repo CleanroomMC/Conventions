@@ -39,6 +39,22 @@ class CheckLicenseTaskTest {
     }
 
     @Test
+    void findLicenseStopsAtTheWorktreeRoot() throws IOException {
+        Files.writeString(dir.resolve("LICENSE"), "outside\n");
+        Path repository = Files.createDirectories(dir.resolve("repository"));
+        Files.createDirectory(repository.resolve(".git"));
+        Path nested = Files.createDirectories(repository.resolve("gradle-plugin"));
+        assertThat(CheckLicenseTask.findLicense(nested)).isNull();
+    }
+
+    @Test
+    void licensePatternAcceptsAnotherCopyrightYear() {
+        String pattern = LicenseMode.VISIBLE.licensePattern(ConventionsDefaults.AUTHOR);
+        assertThat(LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(2021, 2022))).matches(pattern);
+        assertThat(LicenseMode.FREE.licenseText(CopyrightNotice.of(2021, 2022))).doesNotMatch(pattern);
+    }
+
+    @Test
     void findLicenseReturnsNullWhenAbsent() {
         assertThat(CheckLicenseTask.findLicense(dir)).isNull();
     }

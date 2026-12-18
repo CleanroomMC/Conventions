@@ -379,6 +379,7 @@ class ConventionsPluginFunctionalTest {
         Path parent = projectDir;
         projectDir = Files.createDirectory(parent.resolve("consumer"));
         project("id 'java'\n    id 'com.cleanroommc.conventions'", "");
+        Files.move(projectDir.resolve(".git"), parent.resolve(".git"));
         Files.writeString(parent.resolve("HEADER"),
                 LicenseMode.VISIBLE.headerText(CopyrightNotice.of(begin, current - 1)));
 
@@ -1089,6 +1090,24 @@ class ConventionsPluginFunctionalTest {
         project("id 'java'\n    id 'com.cleanroommc.conventions.license'", "");
         Files.writeString(projectDir.resolve("LICENSE"), "MIT\n");
         assertThat(runAndFail("checkLicense").getOutput()).contains("does not match CleanroomMC License Version 1.0");
+    }
+
+    @Test
+    void checkLicenseWarnsAboutAnOutdatedYear() throws IOException {
+        int previous = Year.now().getValue() - 1;
+        project("id 'java'\n    id 'com.cleanroommc.conventions.license'", "");
+        Files.writeString(projectDir.resolve("LICENSE"),
+                LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(previous - 1, previous)));
+        assertThat(run("checkLicense").getOutput()).contains("outdated copyright year");
+    }
+
+    @Test
+    void checkLicenseIgnoresALicenseOutsideTheWorktree() throws IOException {
+        Path parent = projectDir;
+        projectDir = Files.createDirectory(parent.resolve("consumer"));
+        project("id 'java'\n    id 'com.cleanroommc.conventions.license'", "");
+        Files.writeString(parent.resolve("LICENSE"), LicenseMode.VISIBLE.licenseText(CopyrightNotice.current()));
+        assertThat(runAndFail("checkLicense").getOutput()).contains("Missing LICENSE");
     }
 
     @Test

@@ -13,7 +13,10 @@ package com.cleanroommc.conventions;
 import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 enum LicenseMode {
 
@@ -63,6 +66,14 @@ enum LicenseMode {
 
     String licenseText(CopyrightNotice notice) {
         return notice.apply(ConventionsFile.readResource(licenseResource));
+    }
+
+    String licensePattern(String author) {
+        String template = CheckLicenseTask.normalize(ConventionsFile.readResource(licenseResource)
+                        .replace(CopyrightNotice.AUTHOR_TOKEN, author));
+        return Arrays.stream(template.split(Pattern.quote(CopyrightNotice.YEAR_TOKEN), -1))
+                .map(Pattern::quote)
+                .collect(Collectors.joining(ConventionsFile.YEAR_PATTERN));
     }
 
     String headerText(CopyrightNotice notice) {
