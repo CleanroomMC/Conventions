@@ -513,6 +513,32 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void settingsPluginMovesRepositoriesToSettingsWhenProjectRepositoriesAreRefused() throws IOException {
+        settingsProject("""
+                        plugins {
+                            id 'com.cleanroommc.conventions.settings'
+                        }
+                        rootProject.name = 'conventions-under-test'
+                        dependencyResolutionManagement {
+                            repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+                        }
+                        gradle.settingsEvaluated { s ->
+                            println "settingsRepos=${s.dependencyResolutionManagement.repositories.names}"
+                        }
+                        """,
+                """
+                plugins { id 'java' }
+                tasks.register('printRepos') {
+                    def names = repositories.names
+                    doLast { println "projectRepos=$names" }
+                }
+                """);
+        String output = run("printRepos").getOutput();
+        assertThat(output).contains("settingsRepos=[Cleanroom, Gradle Central Plugin Repository, MavenRepo]");
+        assertThat(output).contains("projectRepos=[]");
+    }
+
+    @Test
     void settingsPluginDoesNotApplyFoojayByDefault() throws IOException {
         settingsProject(printSettings("foojay"), "plugins { id 'java' }\n");
         assertThat(run("help").getOutput()).contains("foojay=false");

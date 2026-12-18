@@ -128,6 +128,7 @@ Applied from `settings.gradle`.
 
 - Maven Central, the Gradle Plugin Portal, and [Cleanroom Maven](https://maven.cleanroommc.com) are injected before the project buildscript runs, so a later `repositories { }` only appends.
   - `com.cleanroommc`, `top.outlands`, `zone.rong`, `net.minecraftforge`, `de.oceanlabs.mcp` resolve from Cleanroom Maven.
+  - When `dependencyResolutionManagement { repositoriesMode }` is `PREFER_SETTINGS` or `FAIL_ON_PROJECT_REPOS`, they go into the settings repositories instead.
 - Foojay toolchain resolver, only when `conventions.provisionJava = true`.
 
 ### Base Conventions

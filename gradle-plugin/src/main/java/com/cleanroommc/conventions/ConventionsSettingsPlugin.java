@@ -13,6 +13,8 @@ package com.cleanroommc.conventions;
 import org.gradle.api.Plugin;
 import org.gradle.api.artifacts.dsl.RepositoryHandler;
 import org.gradle.api.initialization.Settings;
+import org.gradle.api.initialization.resolve.DependencyResolutionManagement;
+import org.gradle.api.initialization.resolve.RepositoriesMode;
 import org.gradle.toolchains.foojay.FoojayToolchainsConventionPlugin;
 
 public class ConventionsSettingsPlugin implements Plugin<Settings> {
@@ -28,7 +30,16 @@ public class ConventionsSettingsPlugin implements Plugin<Settings> {
 
     @Override
     public void apply(Settings settings) {
-        settings.getGradle().getLifecycle().beforeProject(project -> addRepositories(project.getRepositories()));
+        DependencyResolutionManagement resolution = settings.getDependencyResolutionManagement();
+        settings.getGradle().settingsEvaluated(_ -> {
+            if (resolution.getRepositoriesMode().get() == RepositoriesMode.PREFER_PROJECT) {
+                settings.getGradle()
+                        .getLifecycle()
+                        .beforeProject(project -> addRepositories(project.getRepositories()));
+            } else {
+                addRepositories(resolution.getRepositories());
+            }
+        });
         if (ConventionsProperty.PROVISION_JAVA.flag(settings.getProviders(), false)) {
             settings.getPluginManager().apply(FoojayToolchainsConventionPlugin.class);
         }
