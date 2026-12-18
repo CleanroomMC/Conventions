@@ -108,7 +108,9 @@ public abstract class CheckLicenseTask extends DefaultTask {
             return;
         }
         if (Pattern.compile(getExpectedPattern().get()).matcher(normalize(actual)).matches()) {
-            getLogger().warn("{} carries an outdated copyright year. Run extractConventions to advance it.", license);
+            getLogger().warn("{} carries an outdated copyright year. Run applyLicenseHeader or extractConventions to "
+                            + "advance it.",
+                    license);
             return;
         }
         throw new GradleException(license + " does not match " + getExpectedName().get() + ".");

@@ -11,11 +11,16 @@
 package com.cleanroommc.conventions;
 
 import org.gradle.api.DefaultTask;
+import org.gradle.api.GradleException;
 import org.gradle.api.Project;
 import org.gradle.api.file.ConfigurableFileCollection;
+import org.gradle.api.file.DirectoryProperty;
 import org.gradle.api.file.FileCollection;
 import org.gradle.api.plugins.JavaPluginExtension;
+import org.gradle.api.provider.MapProperty;
 import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
+import org.gradle.api.services.ServiceReference;
 import org.gradle.api.tasks.Input;
 import org.gradle.api.tasks.Internal;
 import org.gradle.api.tasks.SourceSet;
@@ -28,10 +33,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Prepends the selected license header to every Java source that does not already start with it.
+ * Prepends the selected license header to every Java source that does not already start with it, and advances the
+ * copyright year of the root {@code LICENSE} and {@code HEADER} when the year is all that differs.
  */
 @UntrackedTask(because = "The task writes into its source files in place")
 public abstract class ApplyLicenseHeaderTask extends DefaultTask {
@@ -40,12 +47,22 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
 
     static void register(Project project, LicenseMode license) {
         ConventionsExtension conventions = ConventionsExtension.register(project);
+        Provider<CopyrightNotice> rootNotice = CopyrightNotice.provider(project, project.getRootProject());
+        project.getGradle()
+                .getSharedServices()
+                .registerIfAbsent(ExtractConventionsTask.WRITTEN_FILES_SERVICE,
+                        ExtractConventionsTask.WrittenFiles.class);
         project.getTasks().register(NAME, ApplyLicenseHeaderTask.class, task -> {
             task.setGroup("formatting");
             task.setDescription("Prepends the selected license header to Java sources that lack it.");
             task.getSource().from(project.provider(() -> sources(project, conventions.getHeader())));
             task.getHeader().convention(CopyrightNotice.provider(project).map(license::javaHeader));
             task.getHeaderPattern().convention(conventions.getAuthor().map(license::javaHeaderPattern));
+            task.getNoticeDirectory().convention(project.getRootProject().getLayout().getProjectDirectory());
+            task.getNotices().put("LICENSE", rootNotice.map(license::licenseText));
+            task.getNotices().put("HEADER", rootNotice.map(license::headerText));
+            task.getNoticePatterns().put("LICENSE", conventions.getAuthor().map(license::licensePattern));
+            task.getNoticePatterns().put("HEADER", conventions.getAuthor().map(license::headerPattern));
         });
     }
 
@@ -93,6 +110,18 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
     @Input
     public abstract Property<String> getHeaderPattern();
 
+    @Internal
+    public abstract DirectoryProperty getNoticeDirectory();
+
+    @Input
+    public abstract MapProperty<String, String> getNotices();
+
+    @Input
+    public abstract MapProperty<String, String> getNoticePatterns();
+
+    @ServiceReference(ExtractConventionsTask.WRITTEN_FILES_SERVICE)
+    public abstract Property<ExtractConventionsTask.WrittenFiles> getWrittenFiles();
+
     @TaskAction
     public final void apply() throws IOException {
         Pattern pattern = Pattern.compile(getHeaderPattern().get(), Pattern.MULTILINE);
@@ -111,6 +140,34 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
             }
         }
         getLogger().lifecycle("Applied the license header to {} file(s).", applied);
+        advanceNotices();
+    }
+
+    private void advanceNotices() throws IOException {
+        Path directory = getNoticeDirectory().getAsFile().get().toPath().toAbsolutePath().normalize();
+        Map<Path, ExtractConventionsTask.WrittenFiles.Claim> claims = getWrittenFiles().get().claims;
+        Map<String, String> patterns = getNoticePatterns().get();
+        for (Map.Entry<String, String> notice : getNotices().get().entrySet()) {
+            Path target = directory.resolve(notice.getKey());
+            if (!Files.isRegularFile(target)) {
+                continue;
+            }
+            String actual = CheckLicenseTask.normalize(Files.readString(target, StandardCharsets.UTF_8));
+            String current = notice.getValue();
+            if (actual.equals(CheckLicenseTask.normalize(current))
+                    || !Pattern.compile(patterns.get(notice.getKey())).matcher(actual).matches()) {
+                continue;
+            }
+            ExtractConventionsTask.WrittenFiles.Claim existing = claims.putIfAbsent(target,
+                    new ExtractConventionsTask.WrittenFiles.Claim(getPath(), current));
+            if (existing == null) {
+                Files.writeString(target, current, StandardCharsets.UTF_8);
+                getLogger().lifecycle("Advanced the copyright year in {}.", target);
+            } else if (!existing.content().equals(current)) {
+                throw new GradleException(existing.task() + " and " + getPath() + " want different contents for "
+                                + target + ". Align their license, author and beginFrom.");
+            }
+        }
     }
 
 }

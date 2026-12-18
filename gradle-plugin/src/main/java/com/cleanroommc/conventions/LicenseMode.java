@@ -60,6 +60,14 @@ enum LicenseMode {
         throw new GradleException("Unknown license mode '" + value + "'. Expected free, open, visible or none.");
     }
 
+    private static String textPattern(String resource, String author) {
+        String template = CheckLicenseTask.normalize(ConventionsFile.readResource(resource)
+                        .replace(CopyrightNotice.AUTHOR_TOKEN, author));
+        return Arrays.stream(template.split(Pattern.quote(CopyrightNotice.YEAR_TOKEN), -1))
+                .map(Pattern::quote)
+                .collect(Collectors.joining(ConventionsFile.YEAR_PATTERN));
+    }
+
     String propertyValue() {
         return propertyValue;
     }
@@ -69,11 +77,11 @@ enum LicenseMode {
     }
 
     String licensePattern(String author) {
-        String template = CheckLicenseTask.normalize(ConventionsFile.readResource(licenseResource)
-                        .replace(CopyrightNotice.AUTHOR_TOKEN, author));
-        return Arrays.stream(template.split(Pattern.quote(CopyrightNotice.YEAR_TOKEN), -1))
-                .map(Pattern::quote)
-                .collect(Collectors.joining(ConventionsFile.YEAR_PATTERN));
+        return textPattern(licenseResource, author);
+    }
+
+    String headerPattern(String author) {
+        return textPattern(headerResource, author);
     }
 
     String headerText(CopyrightNotice notice) {

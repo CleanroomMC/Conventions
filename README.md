@@ -106,7 +106,7 @@ The existing `conventions.repoUrl`, `conventions.junitVersion`, `conventions.moc
 Gradle reads `checkstyle.xml`, `formatj.toml`, `cliff.toml`, the selected `LICENSE`, and its `HEADER` from the plugin jar.
 Git, editors and git-cliff still need files on disk.
 `checkLicense` also reads `LICENSE` from the project directory or a parent directory up to the Git worktree root, and every Java file has to start with `HEADER`.
-A `LICENSE` that differs only in its copyright year passes with a warning.
+A `LICENSE` that differs only in its copyright year passes with a warning. `applyLicenseHeader` or `extractConventions` advances it.
 `extractConventions` writes them into the root project directory. In a multi-project build every project applying the
 base or style conventions registers its own copy of the task, all writing the same root directory:
 
@@ -189,7 +189,8 @@ It is matched line by line as a regular expression, with the copyright year left
 invalidates the header already written into every source file.
 
 `applyLicenseHeader` prepends that header to every Java source that does not already start with it. It never removes
-an existing comment, and it skips the build directory. Checkstyle does not require the header on any file the task
+an existing comment, and it skips the build directory. It also advances the copyright year of the root `LICENSE` and `HEADER` when the
+year is all that differs, and leaves any other edit alone. Checkstyle does not require the header on any file the task
 skips, and still runs every other check on it. Select what the task covers the same way FormatJ does:
 
 ```groovy

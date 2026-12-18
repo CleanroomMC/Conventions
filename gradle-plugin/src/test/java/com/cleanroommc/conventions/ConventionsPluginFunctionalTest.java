@@ -1107,6 +1107,33 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void applyLicenseHeaderAdvancesTheCopyrightYear() throws IOException {
+        int current = Year.now().getValue();
+        int begin = current - 3;
+        project("id 'java'\n    id 'com.cleanroommc.conventions.style'", "");
+        CopyrightNotice outdated = CopyrightNotice.of(begin, current - 1);
+        Files.writeString(projectDir.resolve("LICENSE"), LicenseMode.VISIBLE.licenseText(outdated));
+        Files.writeString(projectDir.resolve("HEADER"), LicenseMode.VISIBLE.headerText(outdated));
+
+        run("applyLicenseHeader");
+
+        CopyrightNotice advanced = CopyrightNotice.of(begin, current);
+        assertThat(projectDir.resolve("LICENSE")).hasContent(LicenseMode.VISIBLE.licenseText(advanced));
+        assertThat(projectDir.resolve("HEADER")).hasContent(LicenseMode.VISIBLE.headerText(advanced));
+    }
+
+    @Test
+    void applyLicenseHeaderLeavesAnEditedLicenseAlone() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.style'", "");
+        String edited = LicenseMode.VISIBLE.licenseText(CopyrightNotice.of(2021, 2022)) + "Extra terms.\n";
+        Files.writeString(projectDir.resolve("LICENSE"), edited);
+
+        run("applyLicenseHeader");
+
+        assertThat(projectDir.resolve("LICENSE")).hasContent(edited);
+    }
+
+    @Test
     void checkstyleExemptsTheSourcesTheHeaderFilterSkips() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.style'",
                 "conventions {\n    header {\n        exclude('**/vendor/**')\n    }\n}\n");
