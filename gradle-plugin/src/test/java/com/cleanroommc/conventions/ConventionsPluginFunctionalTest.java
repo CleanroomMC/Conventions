@@ -1285,6 +1285,22 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void anExplicitBeginFromWinsOverTheYearInHeader() throws IOException {
+        int current = Year.now().getValue();
+        project("id 'java'", "");
+        childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "conventions { beginFrom = 2001 }");
+        Files.writeString(projectDir.resolve("build.gradle"),
+                "plugins {\n    id 'java'\n    id 'com.cleanroommc.conventions'\n}\n");
+
+        run("--parallel", "extractConventions");
+
+        assertThat(Files.readString(projectDir.resolve("HEADER"))).contains("Copyright (c) 2001-" + current
+                        + " CleanroomMC contributors");
+        assertThat(Files.readString(projectDir.resolve("LICENSE"))).contains("Copyright © 2001-" + current
+                        + " CleanroomMC contributors");
+    }
+
+    @Test
     void extractionToleratesProjectsThatAgreeOnRootFiles() throws IOException {
         project("id 'java'", "");
         childProject("id 'java'\n    id 'com.cleanroommc.conventions'", "");

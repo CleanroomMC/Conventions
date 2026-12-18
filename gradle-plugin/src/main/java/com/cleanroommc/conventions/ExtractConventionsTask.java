@@ -33,11 +33,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Pattern;
 
 /**
  * Writes packed convention files into a directory. Not attached to {@code build}, {@code check} or
@@ -63,6 +64,8 @@ public abstract class ExtractConventionsTask extends DefaultTask {
             task.setDescription("Writes convention files into the project directory. Not attached to build, check or "
                             + "assemble.");
             task.getDestinationDirectory().convention(project.getRootProject().getLayout().getProjectDirectory());
+            task.getExplicitYear()
+                    .convention(ConventionsExtension.register(project).getBeginFrom().map(_ -> true).orElse(false));
             for (ConventionsFile file : ConventionsFile.values()) {
                 if (file == ConventionsFile.CHECKSTYLE) {
                     task.getContents().put(file.fileName(), ConventionsFile.checkstyle(project, license));
@@ -134,8 +137,9 @@ public abstract class ExtractConventionsTask extends DefaultTask {
     @OutputFiles
     public abstract ConfigurableFileCollection getOutputFiles();
 
-    // Every project that applies the plugin writes into the root directory, so the first task to claim a file writes it
-    // and the rest must agree with it.
+    @Input
+    public abstract Property<Boolean> getExplicitYear();
+
     @ServiceReference(WRITTEN_FILES_SERVICE)
     public abstract Property<WrittenFiles> getWrittenFiles();
 
@@ -143,16 +147,23 @@ public abstract class ExtractConventionsTask extends DefaultTask {
     public final void extract() throws IOException {
         Path destination = getDestinationDirectory().getAsFile().get().toPath().toAbsolutePath().normalize();
         Set<String> merged = getMergedPaths().get();
-        Map<Path, WrittenFiles.Claim> claims = getWrittenFiles().get().claims;
+        WrittenFiles written = getWrittenFiles().get();
+        synchronized (written) {
+            write(destination, merged, written);
+        }
+    }
+
+    private void write(Path destination, Set<String> merged, WrittenFiles written) throws IOException {
         Map<String, String> claimed = new LinkedHashMap<>();
         List<String> conflicts = new ArrayList<>();
         for (Map.Entry<String, String> entry : getContents().get().entrySet()) {
-            WrittenFiles.Claim existing = claims.putIfAbsent(destination.resolve(entry.getKey()),
-                    new WrittenFiles.Claim(getPath(), entry.getValue()));
-            if (existing == null) {
-                claimed.put(entry.getKey(), entry.getValue());
-            } else if (!existing.content().equals(entry.getValue())) {
-                conflicts.add(entry.getKey() + " (" + existing.task() + " and " + getPath() + ")");
+            Path target = destination.resolve(entry.getKey());
+            switch (written.claim(target, new WrittenFiles.Claim(getPath(), entry.getValue(),
+                            getExplicitYear().get()))) {
+                case WRITE -> claimed.put(entry.getKey(), entry.getValue());
+                case CONFLICT ->
+                        conflicts.add(entry.getKey() + " (" + written.holder(target) + " and " + getPath() + ")");
+                default -> { }
             }
         }
         if (!conflicts.isEmpty()) {
@@ -177,9 +188,46 @@ public abstract class ExtractConventionsTask extends DefaultTask {
 
     public abstract static class WrittenFiles implements BuildService<BuildServiceParameters.None> {
 
-        final Map<Path, Claim> claims = new ConcurrentHashMap<>();
+        private static final Pattern YEARS = Pattern.compile(ConventionsFile.YEAR_PATTERN);
 
-        record Claim(String task, String content) { }
+        private final Map<Path, Claim> claims = new HashMap<>();
+
+        private static boolean sameApartFromYears(String first, String second) {
+            return YEARS.matcher(first).replaceAll("").equals(YEARS.matcher(second).replaceAll(""));
+        }
+
+        synchronized Outcome claim(Path target, Claim claim) {
+            Claim holder = claims.putIfAbsent(target, claim);
+            if (holder == null) {
+                return Outcome.WRITE;
+            }
+            if (holder.content().equals(claim.content())) {
+                return Outcome.SKIP;
+            }
+            if (holder.explicitYear() == claim.explicitYear()
+                    || !sameApartFromYears(holder.content(), claim.content())) {
+                return Outcome.CONFLICT;
+            }
+            if (holder.explicitYear()) {
+                return Outcome.SKIP;
+            }
+            claims.put(target, claim);
+            return Outcome.WRITE;
+        }
+
+        synchronized String holder(Path target) {
+            return claims.get(target).task();
+        }
+
+        enum Outcome {
+
+            WRITE,
+            SKIP,
+            CONFLICT
+
+        }
+
+        record Claim(String task, String content, boolean explicitYear) { }
 
     }
 

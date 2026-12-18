@@ -63,6 +63,7 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
             task.getNotices().put("HEADER", rootNotice.map(license::headerText));
             task.getNoticePatterns().put("LICENSE", conventions.getAuthor().map(license::licensePattern));
             task.getNoticePatterns().put("HEADER", conventions.getAuthor().map(license::headerPattern));
+            task.getExplicitYear().convention(conventions.getBeginFrom().map(_ -> true).orElse(false));
         });
     }
 
@@ -119,6 +120,9 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
     @Input
     public abstract MapProperty<String, String> getNoticePatterns();
 
+    @Input
+    public abstract Property<Boolean> getExplicitYear();
+
     @ServiceReference(ExtractConventionsTask.WRITTEN_FILES_SERVICE)
     public abstract Property<ExtractConventionsTask.WrittenFiles> getWrittenFiles();
 
@@ -140,12 +144,14 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
             }
         }
         getLogger().lifecycle("Applied the license header to {} file(s).", applied);
-        advanceNotices();
+        ExtractConventionsTask.WrittenFiles written = getWrittenFiles().get();
+        synchronized (written) {
+            advanceNotices(written);
+        }
     }
 
-    private void advanceNotices() throws IOException {
+    private void advanceNotices(ExtractConventionsTask.WrittenFiles written) throws IOException {
         Path directory = getNoticeDirectory().getAsFile().get().toPath().toAbsolutePath().normalize();
-        Map<Path, ExtractConventionsTask.WrittenFiles.Claim> claims = getWrittenFiles().get().claims;
         Map<String, String> patterns = getNoticePatterns().get();
         for (Map.Entry<String, String> notice : getNotices().get().entrySet()) {
             Path target = directory.resolve(notice.getKey());
@@ -158,14 +164,17 @@ public abstract class ApplyLicenseHeaderTask extends DefaultTask {
                     || !Pattern.compile(patterns.get(notice.getKey())).matcher(actual).matches()) {
                 continue;
             }
-            ExtractConventionsTask.WrittenFiles.Claim existing = claims.putIfAbsent(target,
-                    new ExtractConventionsTask.WrittenFiles.Claim(getPath(), current));
-            if (existing == null) {
-                Files.writeString(target, current, StandardCharsets.UTF_8);
-                getLogger().lifecycle("Advanced the copyright year in {}.", target);
-            } else if (!existing.content().equals(current)) {
-                throw new GradleException(existing.task() + " and " + getPath() + " want different contents for "
-                                + target + ". Align their license, author and beginFrom.");
+            switch (written.claim(target, new ExtractConventionsTask.WrittenFiles.Claim(getPath(), current,
+                            getExplicitYear().get()))) {
+                case WRITE -> {
+                    Files.writeString(target, current, StandardCharsets.UTF_8);
+                    getLogger().lifecycle("Advanced the copyright year in {}.", target);
+                }
+                case CONFLICT ->
+                        throw new GradleException(written.holder(target) + " and " + getPath()
+                                        + " want different contents for " + target
+                                        + ". Align their license, author and " + "beginFrom.");
+                default -> { }
             }
         }
     }

@@ -115,7 +115,7 @@ base or style conventions registers its own copy of the task, all writing the sa
 - `.editorconfig`, `.gitattributes`
 - `.gitignore` (replaces the `# >>> cleanroom-conventions` region, keeps anything outside it, and fails if the region is opened but never closed)
 
-The first task to run writes each file. The build fails, naming both tasks, when two projects want different contents for the same file, such as from a different `beginFrom` or `author`.
+The first task to run writes each file. A project with an explicit `beginFrom` takes over a file that differs only in its year from one written with the year read from `HEADER`. Otherwise the build fails, naming both tasks, when two projects want different contents for the same file, such as from two different `beginFrom` values or a different `author`.
 
 It is a manual task. Hook it from a project-specific setup task if you want it on a known name:
 
