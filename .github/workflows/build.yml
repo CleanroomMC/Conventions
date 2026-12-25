@@ -82,7 +82,8 @@ jobs:
     needs: guard
     # A merge into the release branch computes the next patch of the previous tag, a version that never ships.
     if: needs.guard.outputs.skip != 'true'
-    runs-on: ubuntu-latest
+    # This image preinstalls Temurin 8 and 25
+    runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout

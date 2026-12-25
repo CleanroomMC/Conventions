@@ -76,7 +76,8 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    # This image preinstalls Temurin 8 and 25
+    runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
       - name: Checkout
