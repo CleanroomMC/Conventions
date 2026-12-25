@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.2 - 2026-12-25
+
+### Bug Fix
+
+- **plugin**: Default both CF sides to true, avoiding crash *[commit by [@Rongmario](https://github.com/Rongmario) in [2605e31](https://github.com/CleanroomMC/Conventions/commit/2605e31b5dc8041a744d026f29aed37dbe54bcc4)]*
+
+### Documentation
+
+- **workflows**: Pass release secrets explicitly in the caller example *[commit by [@Rongmario](https://github.com/Rongmario) in [73c4768](https://github.com/CleanroomMC/Conventions/commit/73c47682c212223df7ca03c1b21e2d44af47ce64)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Conventions/compare/1.9.1...1.9.2
+
 ## 1.9.1 - 2026-12-25
 
 ### Bug Fix
