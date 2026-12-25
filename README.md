@@ -321,6 +321,7 @@ This exposes the [mod-publish-plugin's](https://modmuss50.github.io/mod-publish-
 > - Version: `project.version`
 > - Version Type: (Alpha/Beta/Stable) applied via Cleanroom's Versioning module
 > - CurseForge Access Token: `CURSEFORGE_TOKEN` environment variable
+> - CurseForge Sides: `client` and `server` are both `true`. A client-only mod sets `server = false`, a server-only mod sets `client = false`
 > - Modrinth Access Token: `MODRINTH_TOKEN` environment variable
 > - Changelog: contents of the file named by the `CHANGELOG_FILE` environment variable, otherwise `RELEASE_NOTES.md` in the project directory, and empty when the file does not exist. The release workflow points it at its git-cliff release notes
 
@@ -333,7 +334,9 @@ conventions {
         curseforge = '123456'
         modrinth = 'abcdef'
 
-        // curseforge { }
+        // curseforge {
+        //     server = false // client-only mod
+        // }
         // modrinth { }
         // To configure the upstream DSLs
     }

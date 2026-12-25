@@ -100,6 +100,8 @@ public class ConventionsModPlugin implements Plugin<Project> {
         publishing.getPlatforms().withType(Curseforge.class).configureEach(curseforge -> {
             curseforge.getAccessToken().convention(project.getProviders().environmentVariable("CURSEFORGE_TOKEN"));
             curseforge.getMinecraftVersions().convention(List.of("1.12.2"));
+            curseforge.getClient().convention(true);
+            curseforge.getServer().convention(true);
         });
         // Apply "1.12.2" as default mc version, token env var: "MODRINTH_TOKEN"
         publishing.getPlatforms().withType(Modrinth.class).configureEach(modrinth -> {

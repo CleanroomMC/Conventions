@@ -1024,6 +1024,27 @@ class ConventionsPluginFunctionalTest {
     }
 
     @Test
+    void defaultsBothCurseforgeSidesAndLetsAModOverrideOne() throws IOException {
+        project("id 'java'\n    id 'com.cleanroommc.conventions.mod'",
+                """
+                conventions.mods {
+                    curseforge = '123456'
+                    curseforge {
+                        server = false
+                    }
+                }
+
+                tasks.register('printSides') {
+                    def curseforge = publishMods.platforms.getByName('curseforge')
+                    def client = curseforge.client
+                    def server = curseforge.server
+                    doLast { println "client=${client.get()} server=${server.get()}" }
+                }
+                """);
+        assertThat(run("printSides").getOutput()).contains("client=true server=false");
+    }
+
+    @Test
     void publishesTheReobfuscatedArchiveWhenTheToolchainDeclaresOne() throws IOException {
         project("id 'java'\n    id 'com.cleanroommc.conventions.mod'",
                 """
