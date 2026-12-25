@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.1 - 2026-12-25
+
+### Bug Fix
+
+- **workflows**: Pin ubuntu-24.04 to avoid extra Java 8 download *[commit by [@Rongmario](https://github.com/Rongmario) in [89f8a83](https://github.com/CleanroomMC/Conventions/commit/89f8a839ff911ebe6728c74142d7844989748ebb)]*
+
+**Full Changelog**: https://github.com/CleanroomMC/Conventions/compare/1.9.0...1.9.1
+
 ## 1.9.0 - 2026-12-18
 
 ### Feature
