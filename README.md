@@ -436,8 +436,15 @@ jobs:
       publish-maven: true
       publish-plugin-portal: false
       publish-mods: false
-    secrets: inherit
+    secrets:
+      MAVEN_NAME: ${{ secrets.MAVEN_NAME }}
+      MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+      # CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      # MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      # CHANGELOG_TOKEN: ${{ secrets.CHANGELOG_TOKEN }}
 ```
+
+Pass each secret the enabled inputs need, as listed in the second table below. `secrets: inherit` only reaches a reusable workflow in the same organisation or enterprise, so a caller outside CleanroomMC would receive none of them.
 
 A library typically enables `publish-maven`. A Gradle plugin also sets `publish-plugin-portal: true`. A mod sets `publish-mods: true` here, and Gradle picks the mod conventions up from the toolchain.
 

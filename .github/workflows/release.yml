@@ -314,7 +314,7 @@ jobs:
 
           if [ "${PUBLISH_MODS}" = 'true' ]; then
             if [ -z "${CURSEFORGE_TOKEN}" ] && [ -z "${MODRINTH_TOKEN}" ]; then
-              echo "::error::publish-mods is enabled but neither CURSEFORGE_TOKEN nor MODRINTH_TOKEN is set."
+              echo "::error::publish-mods is enabled but neither CURSEFORGE_TOKEN nor MODRINTH_TOKEN is set. Outside this organisation or enterprise, secrets: inherit passes nothing, so pass each secret explicitly."
               exit 1
             fi
             require_task publishMods
